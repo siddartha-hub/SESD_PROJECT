@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Expense Tracker</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Inter font -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom modal transition */
+        #message-modal {
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 sm:p-8">
+
+    <div class="max-w-7xl mx-auto bg-white rounded-2xl shadow-lg p-6 sm:p-10">
+        
+        <!-- Header -->
+        <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-8 pb-4 border-b border-gray-200">
+            Personal Expense Tracker
+        </h1>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <!-- Column 1: Add Expense Form -->
+            <div class="lg:col-span-1">
+                <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                    <h2 class="text-2xl font-semibold text-gray-700 mb-6">Add New Expense</h2>
+                    
+                    <form id="expense-form" class="space-y-4">
+                        <div>
+                            <label for="expense-desc" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <input type="text" id="expense-desc" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., Coffee, Bus ticket" required>
+                        </div>
+
+                        <div>
+                            <label for="expense-amount" class="block text-sm font-medium text-gray-700 mb-1">Amount ($)</label>
+                            <input type="number" id="expense-amount" min="0.01" step="0.01" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="0.00" required>
+                        </div>
+
+                        <div>
+                            <label for="expense-category" class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                            <select id="expense-category" class="w-full p-3 border border-gray-300 rounded-md shadow-sm bg-white focus:ring-blue-500 focus:border-blue-500">
+                                <option>Food</option>
+                                <option>Transport</option>
+                                <option>Utilities</option>
+                                <option>Entertainment</option>
+                                <option>Groceries</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="expense-date" class="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                            <input type="date" id="expense-date" class="w-full p-3 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500" required>
+                        </div>
+
+                        <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-md shadow-lg hover:bg-blue-700 transition duration-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                            Add Expense
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Column 2: Expense List & Reports -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Expense List Section -->
+                <div>
+                    <h2 class="text-2xl font-semibold text-gray-700 mb-4">Recent Expenses</h2>
+                    <div id="expense-list-container" class="bg-gray-50 p-6 rounded-lg shadow-inner min-h-[200px]">
+                        <!-- Empty State -->
+                        <div id="empty-state" class="text-center text-gray-500 pt-10">
+                            <svg class="w-12 h-12 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            <p class="mt-2 font-medium">No expenses added yet.</p>
+                            <p class="text-sm">Use the form to add your first expense.</p>
+                        </div>
+                        <!-- Dynamic List -->
+                        <div id="expense-list" class="space-y-3">
+                            <!-- Expense items will be injected here by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Section -->
+                <div>
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-4">
+                        <h2 class="text-2xl font-semibold text-gray-700">Expense Report</h2>
+                        <button id="generate-report-btn" class="w-full sm:w-auto bg-green-600 text-white font-bold py-2 px-5 rounded-md shadow-lg hover:bg-green-700 transition duration-300 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                            Generate Report
+                        </button>
+                    </div>
+                    <div id="report-output" class="bg-blue-50 p-6 rounded-lg shadow-inner min-h-[100px] text-gray-700">
+                        <p class="text-gray-500">Click "Generate Report" to see your expense summary.</p>
+                    </div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div>
+                    <h3 class="text-lg font-semibold text-red-600 mb-2">Danger Zone</h3>
+                    <div class="bg-red-50 p-6 rounded-lg border border-red-200">
+                        <p class="text-red-700 mb-4">This will permanently delete all your expense data. This action cannot be undone.</p>
+                        <button id="clear-all-btn" class="bg-red-600 text-white font-bold py-2 px-5 rounded-md shadow-lg hover:bg-red-700 transition duration-300 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                            Clear All Data
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Message Modal -->
+    <div id="message-modal" class="fixed top-5 right-5 w-auto max-w-sm p-4 rounded-lg shadow-xl text-white opacity-0 transform translate-x-10 pointer-events-none" role="alert">
+        <div class="flex justify-between items-center">
+            <span id="message-text"></span>
+            <button id="close-modal-btn" class="ml-4 text-xl font-bold">&times;</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get DOM elements
+            const expenseForm = document.getElementById('expense-form');
+            const expenseList = document.getElementById('expense-list');
+            const emptyState = document.getElementById('empty-state');
+            const reportOutput = document.getElementById('report-output');
+            const generateReportBtn = document.getElementById('generate-report-btn');
+            const clearAllBtn = document.getElementById('clear-all-btn');
+
+            // Modal elements
+            const messageModal = document.getElementById('message-modal');
+            const messageText = document.getElementById('message-text');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+
+            // App state
+            let expenses = [];
+            let messageTimer;
+
+            // --- Core Functions ---
+
+            /**
+             * Load expenses from localStorage and render them.
+             */
+            function loadExpenses() {
+                const savedExpenses = localStorage.getItem('expenses');
+                if (savedExpenses) {
+                    expenses = JSON.parse(savedExpenses);
+                }
+                renderExpenses();
+            }
+
+            /**
+             * Save the current expenses array to localStorage.
+             */
+            function saveExpenses() {
+                localStorage.setItem('expenses', JSON.stringify(expenses));
+            }
+
+            /**
+             * Render the expenses list in the DOM.
+             */
+            function renderExpenses() {
+                // Clear the current list
+                expenseList.innerHTML = '';
+
+                // Show or hide the empty state
+                if (expenses.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                }
+
+                // Create a list item for each expense
+                // Iterate in reverse to show newest first
+                [...expenses].reverse().forEach(expense => {
+                    const item = document.createElement('div');
+                    item.className = 'bg-white p-4 rounded-lg shadow-md flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2';
+                    item.innerHTML = `
+                        <div class="flex-grow">
+                            <p class="font-bold text-lg text-gray-800">${expense.description}</p>
+                            <p class="text-sm text-gray-600">
+                                <span class="font-medium">${expense.category}</span> - 
+                                <span>${formatDate(expense.date)}</span>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-4 mt-2 sm:mt-0">
+                            <span class="text-xl font-semibold text-green-700">$${expense.amount.toFixed(2)}</span>
+                            <button data-id="${expense.id}" class="delete-btn text-red-500 hover:text-red-700 transition duration-200" aria-label="Delete expense">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    `;
+                    expenseList.appendChild(item);
+                });
+            }
+
+            /**
+             * Handle the new expense form submission.
+             */
+            function addExpense(e) {
+                e.preventDefault();
+
+                // Get form values
+                const description = document.getElementById('expense-desc').value;
+                const amount = parseFloat(document.getElementById('expense-amount').value);
+                const category = document.getElementById('expense-category').value;
+                // Default to today if date is empty
+                let date = document.getElementById('expense-date').value;
+                if (!date) {
+                    date = new Date().toISOString().split('T')[0];
+                }
+
+                // Validate
+                if (!description || isNaN(amount) || amount <= 0) {
+                    showMessage('Please enter a valid description and amount.', 'error');
+                    return;
+                }
+
+                // Create new expense object
+                const newExpense = {
+                    id: Date.now(),
+                    description,
+                    amount,
+                    category,
+                    date
+                };
+
+                // Add to state, save, and re-render
+                expenses.push(newExpense);
+                saveExpenses();
+                renderExpenses();
+
+                // Reset form
+                expenseForm.reset();
+                document.getElementById('expense-date').value = date; // Keep the date for convenience
+                
+                showMessage('Expense added successfully!', 'success');
+            }
+
+            /**
+             * Handle clicking on the delete button (uses event delegation).
+             */
+            function deleteExpense(e) {
+                const deleteBtn = e.target.closest('.delete-btn');
+                if (!deleteBtn) return;
+
+                const id = parseInt(deleteBtn.dataset.id);
+                
+                // Filter out the expense to be deleted
+                expenses = expenses.filter(expense => expense.id !== id);
+
+                // Save and re-render
+                saveExpenses();
+                renderExpenses();
+
+                // Clear report if list is now empty
+                if (expenses.length === 0) {
+                    reportOutput.innerHTML = '<p class="text-gray-500">Click "Generate Report" to see your expense summary.</p>';
+                }
+
+                showMessage('Expense deleted.', 'error');
+            }
+
+            /**
+             * Generate and display the expense report.
+             */
+            function generateReport() {
+                if (expenses.length === 0) {
+                    reportOutput.innerHTML = '<p class="text-gray-500">No expenses to report.</p>';
+                    return;
+                }
+
+                // Calculate total
+                const totalExpenses = expenses.reduce((acc, exp) => acc + exp.amount, 0);
+
+                // Calculate totals by category
+                const categoryTotals = expenses.reduce((acc, exp) => {
+                    if (!acc[exp.category]) {
+                        acc[exp.category] = 0;
+                    }
+                    acc[exp.category] += exp.amount;
+                    return acc;
+                }, {});
+
+                // Build report HTML
+                let reportHtml = `
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-sm text-gray-600">Total Expenses</p>
+                            <p class="text-3xl font-bold text-blue-800">$${totalExpenses.toFixed(2)}</p>
+                        </div>
+                        <div class="border-t border-gray-300 pt-4">
+                            <h4 class="text-lg font-semibold text-gray-700 mb-2">By Category:</h4>
+                            <div class="space-y-2">
+                `;
+
+                // Sort categories by amount (descending)
+                const sortedCategories = Object.entries(categoryTotals)
+                    .sort(([, a], [, b]) => b - a);
+
+                for (const [category, amount] of sortedCategories) {
+                    reportHtml += `
+                        <div class="flex justify-between items-center bg-white p-3 rounded-md shadow-sm">
+                            <span class="font-medium text-gray-800">${category}</span>
+                            <span class="font-bold text-gray-900">$${amount.toFixed(2)}</span>
+                        </div>
+                    `;
+                }
+
+                reportHtml += `
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                reportOutput.innerHTML = reportHtml;
+            }
+
+            /**
+             * Clear all expenses from state and localStorage.
+             */
+            function clearAllData() {
+                // We can't use window.confirm(), so we rely on the user clicking the specific "Clear All" button.
+                expenses = [];
+                saveExpenses();
+                renderExpenses();
+                reportOutput.innerHTML = '<p class="text-gray-500">All data has been cleared.</p>';
+                showMessage('All expense data has been cleared.', 'error');
+            }
+
+            /**
+             * Show a temporary message to the user.
+             * @param {string} message - The text to display.
+             * @param {'success' | 'error' | 'info'} type - The message type.
+             */
+            function showMessage(message, type = 'info') {
+                // Clear any existing timer
+                if (messageTimer) {
+                    clearTimeout(messageTimer);
+                }
+
+                // Set message text
+                messageText.textContent = message;
+
+                // Set styles based on type
+                messageModal.classList.remove('bg-green-500', 'bg-red-500', 'bg-blue-500');
+                if (type === 'success') {
+                    messageModal.classList.add('bg-green-500');
+                } else if (type === 'error') {
+                    messageModal.classList.add('bg-red-500');
+                } else {
+                    messageModal.classList.add('bg-blue-500');
+                }
+
+                // Show modal
+                messageModal.classList.remove('opacity-0', 'translate-x-10', 'pointer-events-none');
+                
+                // Set timer to hide modal
+                messageTimer = setTimeout(() => {
+                    closeModal();
+                }, 3000);
+            }
+
+            /**
+             * Close the message modal.
+             */
+            function closeModal() {
+                if (messageTimer) {
+                    clearTimeout(messageTimer);
+                }
+                messageModal.classList.add('opacity-0', 'translate-x-10', 'pointer-events-none');
+            }
+
+            /**
+             * Format date string YYYY-MM-DD to a readable format.
+             */
+            function formatDate(dateString) {
+                if (!dateString) return 'No Date';
+                // Split to avoid time zone issues and create date as UTC
+                const parts = dateString.split('-');
+                const date = new Date(parts[0], parts[1] - 1, parts[2]);
+                return date.toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            }
+
+            // --- Event Listeners ---
+            expenseForm.addEventListener('submit', addExpense);
+            expenseList.addEventListener('click', deleteExpense); // Event delegation
+            generateReportBtn.addEventListener('click', generateReport);
+            clearAllBtn.addEventListener('click', clearAllData);
+            closeModalBtn.addEventListener('click', closeModal);
+
+            // --- Initial Load ---
+            // Set default date to today
+            document.getElementById('expense-date').value = new Date().toISOString().split('T')[0];
+            // Load initial data
+            loadExpenses();
+        });
+    </script>
+</body>
+</html>
